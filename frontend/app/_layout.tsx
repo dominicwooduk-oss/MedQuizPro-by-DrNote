@@ -31,6 +31,8 @@ export default function RootLayout() {
         <Stack.Screen name="results" />
         <Stack.Screen name="upload" />
         <Stack.Screen name="forum-post" />
+        <Stack.Screen name="subscription" />
+        <Stack.Screen name="subscription-success" />
       </Stack>
     </>
   );
