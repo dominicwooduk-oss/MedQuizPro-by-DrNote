@@ -17,6 +17,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 
+// Web-compatible alert
+const showAlert = (title: string, message: string) => {
+  if (Platform.OS === 'web') {
+    window.alert(`${title}: ${message}`);
+  } else {
+    Alert.alert(title, message);
+  }
+};
+
 export default function LoginScreen() {
   const router = useRouter();
   const { login, googleLogin } = useAuthStore();
@@ -26,17 +35,22 @@ export default function LoginScreen() {
   const [isLoading, setIsLoading] = useState(false);
 
   const handleLogin = async () => {
+    console.log('handleLogin called', { email });
+    
     if (!email || !password) {
-      Alert.alert('Error', 'Please fill in all fields');
+      showAlert('Error', 'Please fill in all fields');
       return;
     }
 
     setIsLoading(true);
     try {
+      console.log('Calling login...');
       await login(email, password);
+      console.log('Login successful, redirecting...');
       router.replace('/(tabs)');
     } catch (error: any) {
-      Alert.alert('Login Failed', error.message || 'Please check your credentials');
+      console.error('Login error:', error);
+      showAlert('Login Failed', error.message || 'Please check your credentials');
     } finally {
       setIsLoading(false);
     }
@@ -51,7 +65,7 @@ export default function LoginScreen() {
     try {
       await Linking.openURL(authUrl);
     } catch (error) {
-      Alert.alert('Error', 'Could not open Google login');
+      showAlert('Error', 'Could not open Google login');
     }
   };
 
