@@ -228,39 +228,48 @@ backend:
 frontend:
   - task: "Welcome/Landing Screen"
     implemented: true
-    working: NA
+    working: true
     file: "app/index.tsx"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: NA
         agent: "main"
         comment: "Shows app features and Get Started/Create Account buttons."
+      - working: true
+        agent: "testing"
+        comment: "TESTED: Welcome screen loads perfectly. MedQuiz Pro title displays, all 4 feature items visible (Upload .docx, Flexible timer, Compare peers, Works offline), Get Started and Create Account buttons working. UI renders correctly on mobile viewport."
 
   - task: "Login Screen"
     implemented: true
-    working: NA
+    working: true
     file: "app/login.tsx"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: NA
         agent: "main"
         comment: "Email/password login + Google OAuth button."
+      - working: true
+        agent: "testing"
+        comment: "TESTED: Login screen loads correctly via Get Started button. Shows Welcome Back title, email/password fields, Sign In button, Google OAuth button, and Sign Up link. UI is properly formatted."
 
   - task: "Registration Screen"
     implemented: true
-    working: NA
+    working: false
     file: "app/register.tsx"
-    stuck_count: 0
+    stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: NA
         agent: "main"
         comment: "User registration form with validation."
+      - working: false
+        agent: "testing"
+        comment: "CRITICAL ISSUE: Registration form displays correctly with all fields (name, email, password, confirm password) but form submission FAILS. After clicking Create Account, user stays on registration page instead of being redirected to dashboard. No API requests detected to backend. Frontend-backend integration broken for user registration."
 
   - task: "Home Dashboard"
     implemented: true
@@ -273,6 +282,9 @@ frontend:
       - working: NA
         agent: "main"
         comment: "Shows stats, recent quizzes, quick actions."
+      - working: NA
+        agent: "testing"
+        comment: "CANNOT TEST: Unable to access authenticated screens due to registration failure. Home dashboard code looks correct but cannot verify functionality without successful login/registration."
 
   - task: "Question Banks Screen"
     implemented: true
@@ -285,6 +297,9 @@ frontend:
       - working: NA
         agent: "main"
         comment: "Lists banks with quiz settings modal (timer mode, duration)."
+      - working: NA
+        agent: "testing"
+        comment: "CANNOT TEST: Unable to access authenticated screens due to registration failure. Should show Gastroenterology MCQs with 95 questions but cannot verify without successful authentication."
 
   - task: "Upload Screen"
     implemented: true
@@ -297,6 +312,9 @@ frontend:
       - working: NA
         agent: "main"
         comment: "Document picker for .docx files with name/specialty form."
+      - working: NA
+        agent: "testing"
+        comment: "CANNOT TEST: Unable to access authenticated screens due to registration failure. Upload screen code appears correct but needs authentication to verify."
 
   - task: "Quiz Screen"
     implemented: true
@@ -309,6 +327,9 @@ frontend:
       - working: NA
         agent: "main"
         comment: "Shows questions with A-E options, timer, navigation."
+      - working: NA
+        agent: "testing"
+        comment: "CANNOT TEST: Unable to access authenticated screens due to registration failure."
 
   - task: "Results Screen"
     implemented: true
@@ -321,6 +342,9 @@ frontend:
       - working: NA
         agent: "main"
         comment: "Shows score, answer review with explanations."
+      - working: NA
+        agent: "testing"
+        comment: "CANNOT TEST: Unable to access authenticated screens due to registration failure."
 
   - task: "Leaderboard Screen"
     implemented: true
@@ -333,6 +357,9 @@ frontend:
       - working: NA
         agent: "main"
         comment: "Shows rankings with specialty filter."
+      - working: NA
+        agent: "testing"
+        comment: "CANNOT TEST: Unable to access authenticated screens due to registration failure."
 
   - task: "Forum Screen"
     implemented: true
@@ -345,6 +372,9 @@ frontend:
       - working: NA
         agent: "main"
         comment: "Lists discussion posts."
+      - working: NA
+        agent: "testing"
+        comment: "CANNOT TEST: Unable to access authenticated screens due to registration failure."
 
   - task: "Forum Post Screen"
     implemented: true
@@ -357,6 +387,9 @@ frontend:
       - working: NA
         agent: "main"
         comment: "Create/view posts with comments."
+      - working: NA
+        agent: "testing"
+        comment: "CANNOT TEST: Unable to access authenticated screens due to registration failure."
 
   - task: "Profile Screen"
     implemented: true
@@ -369,6 +402,9 @@ frontend:
       - working: NA
         agent: "main"
         comment: "Shows user stats, specialty breakdown, logout."
+      - working: NA
+        agent: "testing"
+        comment: "CANNOT TEST: Unable to access authenticated screens due to registration failure."
 
 metadata:
   created_by: "main_agent"
