@@ -25,7 +25,8 @@ export default function WelcomeScreen() {
         <View style={styles.iconContainer}>
           <Ionicons name="medical" size={80} color="#3B82F6" />
         </View>
-        <Text style={styles.title}>MedQuiz Pro</Text>
+        <Text style={styles.title}>MedQuiz pro</Text>
+        <Text style={styles.brandName}>by DrNote</Text>
         <Text style={styles.subtitle}>
           Master your medical knowledge with our comprehensive MCQ platform
         </Text>
