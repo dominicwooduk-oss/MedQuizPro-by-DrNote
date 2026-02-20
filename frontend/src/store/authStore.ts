@@ -1,8 +1,20 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 
-const API_URL = Constants.expoConfig?.extra?.backendUrl || process.env.EXPO_PUBLIC_BACKEND_URL || '';
+// Get API URL - handle web platform specially
+const getApiUrl = () => {
+  // For web, use the current origin (same domain)
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    return window.location.origin;
+  }
+  // For native, use the configured backend URL
+  return Constants.expoConfig?.extra?.backendUrl || process.env.EXPO_PUBLIC_BACKEND_URL || '';
+};
+
+const API_URL = getApiUrl();
+console.log('API_URL:', API_URL);
 
 interface User {
   user_id: string;
