@@ -105,6 +105,19 @@ export default function ProfileScreen() {
 
         {/* Menu Items */}
         <View style={styles.section}>
+          <TouchableOpacity 
+            style={styles.subscriptionItem}
+            onPress={() => router.push('/subscription')}
+          >
+            <View style={styles.subscriptionIcon}>
+              <Ionicons name="star" size={24} color="#F59E0B" />
+            </View>
+            <View style={styles.subscriptionInfo}>
+              <Text style={styles.subscriptionTitle}>Premium Subscription</Text>
+              <Text style={styles.subscriptionSubtitle}>Unlock all features</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#94A3B8" />
+          </TouchableOpacity>
           <TouchableOpacity style={styles.menuItem}>
             <Ionicons name="settings-outline" size={24} color="#64748B" />
             <Text style={styles.menuItemText}>Settings</Text>
