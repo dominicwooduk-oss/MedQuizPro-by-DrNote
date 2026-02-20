@@ -957,6 +957,345 @@ async def root():
 async def health():
     return {"status": "healthy", "timestamp": datetime.now(timezone.utc).isoformat()}
 
+# ============== SUBSCRIPTION PLANS ==============
+
+# Fixed subscription plans - NEVER accept prices from frontend
+SUBSCRIPTION_PLANS = {
+    "monthly": {
+        "plan_id": "monthly",
+        "name": "Monthly Subscription",
+        "price": 2.99,
+        "currency": "gbp",
+        "interval": "month",
+        "description": "Full access to all features - billed monthly"
+    },
+    "yearly": {
+        "plan_id": "yearly", 
+        "name": "Yearly Subscription",
+        "price": 29.99,
+        "currency": "gbp",
+        "interval": "year",
+        "description": "Full access to all features - billed yearly (save 16%)"
+    }
+}
+
+# iOS/Android In-App Purchase product IDs
+IAP_PRODUCT_IDS = {
+    "monthly": "com.drnote.medquiz.monthly",
+    "yearly": "com.drnote.medquiz.yearly"
+}
+
+class SubscriptionCheckoutRequest(BaseModel):
+    plan_id: str  # "monthly" or "yearly"
+    origin_url: str  # Frontend origin for redirect URLs
+
+class SubscriptionStatusResponse(BaseModel):
+    is_subscribed: bool
+    plan_id: Optional[str] = None
+    plan_name: Optional[str] = None
+    expires_at: Optional[datetime] = None
+    payment_method: Optional[str] = None  # "stripe" or "iap"
+
+@api_router.get("/subscriptions/plans")
+async def get_subscription_plans():
+    """Get available subscription plans."""
+    return {
+        "plans": list(SUBSCRIPTION_PLANS.values()),
+        "iap_product_ids": IAP_PRODUCT_IDS,
+        "stripe_publishable_key": os.environ.get('STRIPE_PUBLISHABLE_KEY', '')
+    }
+
+@api_router.post("/subscriptions/checkout")
+async def create_subscription_checkout(
+    request_data: SubscriptionCheckoutRequest,
+    http_request: Request,
+    current_user: User = Depends(get_current_user)
+):
+    """Create a Stripe checkout session for subscription."""
+    from emergentintegrations.payments.stripe.checkout import StripeCheckout, CheckoutSessionRequest
+    
+    # Validate plan
+    if request_data.plan_id not in SUBSCRIPTION_PLANS:
+        raise HTTPException(status_code=400, detail="Invalid subscription plan")
+    
+    plan = SUBSCRIPTION_PLANS[request_data.plan_id]
+    
+    # Get Stripe API key
+    stripe_api_key = os.environ.get('STRIPE_API_KEY')
+    if not stripe_api_key:
+        raise HTTPException(status_code=500, detail="Stripe not configured")
+    
+    # Build URLs from frontend origin
+    origin_url = request_data.origin_url.rstrip('/')
+    success_url = f"{origin_url}/subscription-success?session_id={{CHECKOUT_SESSION_ID}}"
+    cancel_url = f"{origin_url}/subscription"
+    
+    # Initialize Stripe
+    host_url = str(http_request.base_url).rstrip('/')
+    webhook_url = f"{host_url}api/webhook/stripe"
+    stripe_checkout = StripeCheckout(api_key=stripe_api_key, webhook_url=webhook_url)
+    
+    # Create checkout session with custom amount
+    checkout_request = CheckoutSessionRequest(
+        amount=float(plan["price"]),
+        currency=plan["currency"],
+        success_url=success_url,
+        cancel_url=cancel_url,
+        metadata={
+            "user_id": current_user.user_id,
+            "user_email": current_user.email,
+            "plan_id": plan["plan_id"],
+            "plan_name": plan["name"],
+            "subscription_type": "subscription"
+        }
+    )
+    
+    session = await stripe_checkout.create_checkout_session(checkout_request)
+    
+    # Create payment transaction record
+    transaction = {
+        "transaction_id": str(uuid.uuid4()),
+        "session_id": session.session_id,
+        "user_id": current_user.user_id,
+        "user_email": current_user.email,
+        "plan_id": plan["plan_id"],
+        "amount": plan["price"],
+        "currency": plan["currency"],
+        "payment_status": "pending",
+        "payment_method": "stripe",
+        "created_at": datetime.now(timezone.utc)
+    }
+    await db.payment_transactions.insert_one(transaction)
+    
+    return {
+        "checkout_url": session.url,
+        "session_id": session.session_id
+    }
+
+@api_router.get("/subscriptions/checkout/status/{session_id}")
+async def get_checkout_status(
+    session_id: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Get the status of a checkout session and update subscription if paid."""
+    from emergentintegrations.payments.stripe.checkout import StripeCheckout
+    
+    stripe_api_key = os.environ.get('STRIPE_API_KEY')
+    if not stripe_api_key:
+        raise HTTPException(status_code=500, detail="Stripe not configured")
+    
+    stripe_checkout = StripeCheckout(api_key=stripe_api_key, webhook_url="")
+    
+    try:
+        status = await stripe_checkout.get_checkout_status(session_id)
+        
+        # Get transaction
+        transaction = await db.payment_transactions.find_one({"session_id": session_id}, {"_id": 0})
+        
+        if transaction and status.payment_status == "paid" and transaction.get("payment_status") != "paid":
+            # Update transaction
+            await db.payment_transactions.update_one(
+                {"session_id": session_id},
+                {"$set": {
+                    "payment_status": "paid",
+                    "paid_at": datetime.now(timezone.utc)
+                }}
+            )
+            
+            # Calculate subscription expiry
+            plan_id = status.metadata.get("plan_id", "monthly")
+            if plan_id == "yearly":
+                expires_at = datetime.now(timezone.utc) + timedelta(days=365)
+            else:
+                expires_at = datetime.now(timezone.utc) + timedelta(days=30)
+            
+            # Update user subscription
+            await db.users.update_one(
+                {"user_id": current_user.user_id},
+                {"$set": {
+                    "subscription": {
+                        "plan_id": plan_id,
+                        "plan_name": SUBSCRIPTION_PLANS.get(plan_id, {}).get("name", "Subscription"),
+                        "is_active": True,
+                        "payment_method": "stripe",
+                        "stripe_session_id": session_id,
+                        "subscribed_at": datetime.now(timezone.utc),
+                        "expires_at": expires_at
+                    }
+                }}
+            )
+        
+        return {
+            "status": status.status,
+            "payment_status": status.payment_status,
+            "amount": status.amount_total / 100,  # Convert from cents
+            "currency": status.currency,
+            "metadata": status.metadata
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@api_router.get("/subscriptions/status")
+async def get_subscription_status(current_user: User = Depends(get_current_user)):
+    """Get current user's subscription status."""
+    user = await db.users.find_one({"user_id": current_user.user_id}, {"_id": 0})
+    
+    if not user or not user.get("subscription"):
+        return SubscriptionStatusResponse(is_subscribed=False)
+    
+    sub = user["subscription"]
+    
+    # Check if subscription is still valid
+    expires_at = sub.get("expires_at")
+    if isinstance(expires_at, str):
+        expires_at = datetime.fromisoformat(expires_at)
+    
+    is_active = sub.get("is_active", False)
+    if expires_at:
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+        is_active = is_active and expires_at > datetime.now(timezone.utc)
+    
+    return SubscriptionStatusResponse(
+        is_subscribed=is_active,
+        plan_id=sub.get("plan_id"),
+        plan_name=sub.get("plan_name"),
+        expires_at=expires_at,
+        payment_method=sub.get("payment_method")
+    )
+
+@api_router.post("/subscriptions/iap/verify")
+async def verify_iap_purchase(
+    request: Request,
+    current_user: User = Depends(get_current_user)
+):
+    """Verify an In-App Purchase receipt from iOS or Android."""
+    body = await request.json()
+    receipt = body.get("receipt")
+    product_id = body.get("product_id")
+    platform = body.get("platform")  # "ios" or "android"
+    
+    if not receipt or not product_id or not platform:
+        raise HTTPException(status_code=400, detail="Missing receipt, product_id, or platform")
+    
+    # Determine plan from product_id
+    plan_id = None
+    for pid, iap_id in IAP_PRODUCT_IDS.items():
+        if iap_id == product_id:
+            plan_id = pid
+            break
+    
+    if not plan_id:
+        raise HTTPException(status_code=400, detail="Invalid product_id")
+    
+    # In production, you would verify the receipt with Apple/Google servers
+    # For now, we trust the receipt and activate the subscription
+    # TODO: Add proper receipt validation for production
+    
+    # Calculate expiry
+    if plan_id == "yearly":
+        expires_at = datetime.now(timezone.utc) + timedelta(days=365)
+    else:
+        expires_at = datetime.now(timezone.utc) + timedelta(days=30)
+    
+    # Save transaction
+    transaction = {
+        "transaction_id": str(uuid.uuid4()),
+        "user_id": current_user.user_id,
+        "user_email": current_user.email,
+        "plan_id": plan_id,
+        "amount": SUBSCRIPTION_PLANS[plan_id]["price"],
+        "currency": SUBSCRIPTION_PLANS[plan_id]["currency"],
+        "payment_status": "paid",
+        "payment_method": f"iap_{platform}",
+        "receipt": receipt,
+        "product_id": product_id,
+        "created_at": datetime.now(timezone.utc),
+        "paid_at": datetime.now(timezone.utc)
+    }
+    await db.payment_transactions.insert_one(transaction)
+    
+    # Update user subscription
+    await db.users.update_one(
+        {"user_id": current_user.user_id},
+        {"$set": {
+            "subscription": {
+                "plan_id": plan_id,
+                "plan_name": SUBSCRIPTION_PLANS[plan_id]["name"],
+                "is_active": True,
+                "payment_method": f"iap_{platform}",
+                "product_id": product_id,
+                "subscribed_at": datetime.now(timezone.utc),
+                "expires_at": expires_at
+            }
+        }}
+    )
+    
+    return {
+        "success": True,
+        "plan_id": plan_id,
+        "expires_at": expires_at.isoformat()
+    }
+
+@api_router.post("/webhook/stripe")
+async def stripe_webhook(request: Request):
+    """Handle Stripe webhooks for subscription updates."""
+    from emergentintegrations.payments.stripe.checkout import StripeCheckout
+    
+    stripe_api_key = os.environ.get('STRIPE_API_KEY')
+    if not stripe_api_key:
+        return {"status": "error", "message": "Stripe not configured"}
+    
+    try:
+        body = await request.body()
+        signature = request.headers.get("Stripe-Signature")
+        
+        stripe_checkout = StripeCheckout(api_key=stripe_api_key, webhook_url="")
+        webhook_response = await stripe_checkout.handle_webhook(body, signature)
+        
+        # Update transaction if payment completed
+        if webhook_response.payment_status == "paid":
+            session_id = webhook_response.session_id
+            
+            # Update transaction
+            await db.payment_transactions.update_one(
+                {"session_id": session_id},
+                {"$set": {
+                    "payment_status": "paid",
+                    "paid_at": datetime.now(timezone.utc)
+                }}
+            )
+            
+            # Get user_id from metadata and update subscription
+            user_id = webhook_response.metadata.get("user_id")
+            plan_id = webhook_response.metadata.get("plan_id", "monthly")
+            
+            if user_id:
+                if plan_id == "yearly":
+                    expires_at = datetime.now(timezone.utc) + timedelta(days=365)
+                else:
+                    expires_at = datetime.now(timezone.utc) + timedelta(days=30)
+                
+                await db.users.update_one(
+                    {"user_id": user_id},
+                    {"$set": {
+                        "subscription": {
+                            "plan_id": plan_id,
+                            "plan_name": SUBSCRIPTION_PLANS.get(plan_id, {}).get("name", "Subscription"),
+                            "is_active": True,
+                            "payment_method": "stripe",
+                            "stripe_session_id": session_id,
+                            "subscribed_at": datetime.now(timezone.utc),
+                            "expires_at": expires_at
+                        }
+                    }}
+                )
+        
+        return {"status": "success", "event_type": webhook_response.event_type}
+    except Exception as e:
+        logger.error(f"Webhook error: {e}")
+        return {"status": "error", "message": str(e)}
+
 # Include the router in the main app
 app.include_router(api_router)
 
