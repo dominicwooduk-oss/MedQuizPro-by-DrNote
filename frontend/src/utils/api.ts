@@ -1,6 +1,15 @@
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 
-export const API_URL = Constants.expoConfig?.extra?.backendUrl || process.env.EXPO_PUBLIC_BACKEND_URL || '';
+// Get API URL - handle web platform specially
+const getApiUrl = () => {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    return window.location.origin;
+  }
+  return Constants.expoConfig?.extra?.backendUrl || process.env.EXPO_PUBLIC_BACKEND_URL || '';
+};
+
+export const API_URL = getApiUrl();
 
 export const fetchWithAuth = async (endpoint: string, token: string, options: RequestInit = {}) => {
   const response = await fetch(`${API_URL}${endpoint}`, {
