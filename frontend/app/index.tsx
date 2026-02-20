@@ -92,6 +92,12 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontWeight: 'bold',
     color: '#1E293B',
+    marginBottom: 4,
+  },
+  brandName: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: '#3B82F6',
     marginBottom: 8,
   },
   subtitle: {
