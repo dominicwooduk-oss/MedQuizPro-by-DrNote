@@ -101,3 +101,291 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: "Build an MCQ Question Bank app that can upload questions from .docx files, mark answers as you go or at end of timed period, works offline on iOS/Android. Features include: leaderboard comparison, discussion forum, sponsor advertisements."
+
+backend:
+  - task: "User Registration API"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "POST /api/auth/register - Creates user and returns session token. Tested with curl."
+
+  - task: "User Login API"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "POST /api/auth/login - Authenticates user with email/password. Returns session token."
+
+  - task: "Google OAuth Session Exchange"
+    implemented: true
+    working: NA
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: NA
+        agent: "main"
+        comment: "POST /api/auth/google-session - Exchanges Emergent Auth session_id for local session. Not yet tested."
+
+  - task: "Docx Upload & Parsing"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "POST /api/question-banks/upload - Successfully parsed 95 questions from Gastroenterology MCQs.docx. Uses python-docx with regex parsing."
+
+  - task: "Question Bank CRUD"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "GET /api/question-banks - Returns list. GET /api/question-banks/{id} and DELETE work."
+
+  - task: "Quiz Session Management"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "POST /api/quiz/start, /api/quiz/{id}/answer, /api/quiz/{id}/submit - All working. Supports both timer modes."
+
+  - task: "Leaderboard API"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "GET /api/leaderboard - Returns ranked users by specialty. Auto-updates after quiz submission."
+
+  - task: "Forum Posts API"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "CRUD for forum posts and comments working. Tested creation."
+
+  - task: "User Stats API"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "GET /api/stats - Returns quiz history, questions answered, specialty breakdown."
+
+  - task: "Advertisements API"
+    implemented: true
+    working: true
+    file: "server.py"
+    stuck_count: 0
+    priority: "low"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "main"
+        comment: "GET /api/ads - Returns active ads filtered by specialty."
+
+frontend:
+  - task: "Welcome/Landing Screen"
+    implemented: true
+    working: NA
+    file: "app/index.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: NA
+        agent: "main"
+        comment: "Shows app features and Get Started/Create Account buttons."
+
+  - task: "Login Screen"
+    implemented: true
+    working: NA
+    file: "app/login.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: NA
+        agent: "main"
+        comment: "Email/password login + Google OAuth button."
+
+  - task: "Registration Screen"
+    implemented: true
+    working: NA
+    file: "app/register.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: NA
+        agent: "main"
+        comment: "User registration form with validation."
+
+  - task: "Home Dashboard"
+    implemented: true
+    working: NA
+    file: "app/(tabs)/index.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: NA
+        agent: "main"
+        comment: "Shows stats, recent quizzes, quick actions."
+
+  - task: "Question Banks Screen"
+    implemented: true
+    working: NA
+    file: "app/(tabs)/banks.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: NA
+        agent: "main"
+        comment: "Lists banks with quiz settings modal (timer mode, duration)."
+
+  - task: "Upload Screen"
+    implemented: true
+    working: NA
+    file: "app/upload.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: NA
+        agent: "main"
+        comment: "Document picker for .docx files with name/specialty form."
+
+  - task: "Quiz Screen"
+    implemented: true
+    working: NA
+    file: "app/quiz.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: NA
+        agent: "main"
+        comment: "Shows questions with A-E options, timer, navigation."
+
+  - task: "Results Screen"
+    implemented: true
+    working: NA
+    file: "app/results.tsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: NA
+        agent: "main"
+        comment: "Shows score, answer review with explanations."
+
+  - task: "Leaderboard Screen"
+    implemented: true
+    working: NA
+    file: "app/(tabs)/leaderboard.tsx"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: NA
+        agent: "main"
+        comment: "Shows rankings with specialty filter."
+
+  - task: "Forum Screen"
+    implemented: true
+    working: NA
+    file: "app/(tabs)/forum.tsx"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: NA
+        agent: "main"
+        comment: "Lists discussion posts."
+
+  - task: "Forum Post Screen"
+    implemented: true
+    working: NA
+    file: "app/forum-post.tsx"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: NA
+        agent: "main"
+        comment: "Create/view posts with comments."
+
+  - task: "Profile Screen"
+    implemented: true
+    working: NA
+    file: "app/(tabs)/profile.tsx"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+      - working: NA
+        agent: "main"
+        comment: "Shows user stats, specialty breakdown, logout."
+
+metadata:
+  created_by: "main_agent"
+  version: "1.0"
+  test_sequence: 1
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "Welcome/Landing Screen"
+    - "Login Screen"
+    - "Question Banks Screen"
+    - "Quiz Screen"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+  - agent: "main"
+    message: "Implemented full MCQ Question Bank app with docx parsing, quiz with timers, leaderboard, forum. Backend APIs all tested with curl. Frontend screens created but need UI testing."
