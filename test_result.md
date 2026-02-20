@@ -414,14 +414,14 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Welcome/Landing Screen"
-    - "Login Screen"
-    - "Question Banks Screen"
-    - "Quiz Screen"
-  stuck_tasks: []
+    - "Registration Screen"
+  stuck_tasks:
+    - "Registration Screen"
   test_all: false
   test_priority: "high_first"
 
 agent_communication:
   - agent: "main"
     message: "Implemented full MCQ Question Bank app with docx parsing, quiz with timers, leaderboard, forum. Backend APIs all tested with curl. Frontend screens created but need UI testing."
+  - agent: "testing"
+    message: "TESTING COMPLETE: Frontend UI testing performed with mobile viewport (390x844). CRITICAL ISSUE FOUND: Registration form submission is broken - no API requests being sent to backend, preventing access to authenticated screens. Welcome and Login screens work perfectly. Backend logs show registration API is working (HTTP 200 responses), indicating frontend-backend integration issue."
